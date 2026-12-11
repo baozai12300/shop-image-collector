@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>店铺产品图采集工具 · Add products</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Top App Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <span class="topbar-title">Add products</span>
+        <span class="topbar-divider"></span>
+        <span class="topbar-subtitle">店铺产品图采集工具</span>
+      </div>
+      <div class="topbar-right">
+        <div class="engine-pill" id="engineStatus" title="服务端采集引擎状态">
+          <span class="status-dot"></span>
+          <span class="engine-text">引擎检测中...</span>
+        </div>
+        <button class="ghost-btn" id="openHistoryBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span>采集记录</span>
+          <span class="badge-count" id="historyCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Hero Section -->
+    <section class="hero-section">
+      <h1 class="hero-title">从商品链接一键采集高清产品图</h1>
+      <p class="hero-desc">自动识别主图、SKU 规格图与详情图，自动升级高清原图并支持一键打包下载</p>
+
+      <!-- Main Input Card (Inspired by reference screenshot) -->
+      <div class="collector-card">
+        <!-- Mode Tabs -->
+        <div class="mode-tabs" role="tablist">
+          <button class="mode-tab active" data-mode="single" type="button" role="tab">单链接采集</button>
+          <button class="mode-tab" data-mode="batch" type="button" role="tab">批量多链接</button>
+          <button class="mode-tab" data-mode="store" type="button" role="tab">整店采集 (Shopify)</button>
+          <button class="mode-tab" data-mode="import" type="button" role="tab">网页导入 (Temu/淘宝/1688)</button>
+        </div>
+
+        <!-- Single URL Panel -->
+        <div class="input-panel" id="panelSingle">
+          <label class="card-label" for="singleUrlInput">输入商品链接 (Enter your product URL)</label>
+          <div class="url-input-box">
+            <span class="url-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </span>
+            <input
+              id="singleUrlInput"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. https://yourstore.com/products/redbag 或速卖通 / 亚马逊链接"
+            />
+            <button class="paste-btn" id="pasteBtn" type="button">粘贴</button>
+          </div>
+        </div>
+
+        <!-- Batch URL Panel -->
+        <div class="input-panel hidden" id="panelBatch">
+          <div class="label-row">
+            <label class="card-label" for="batchUrlInput">每行输入一个商品链接（最多支持 20 条）</label>
+            <button class="text-link-btn" id="pasteBatchBtn" type="button">从剪贴板粘贴</button>
+          </div>
+          <textarea
+            id="batchUrlInput"
+            class="batch-textarea"
+            rows="4"
+            placeholder="https://www.aliexpress.com/item/100500xxxxxx.html&#10;https://yourstore.com/products/redbag&#10;https://www.amazon.com/dp/B0XXXXXXXX"
+          ></textarea>
+        </div>
+
+        <!-- Store URL Panel -->
+        <div class="input-panel hidden" id="panelStore">
+          <label class="card-label" for="storeUrlInput">输入 Shopify 独立站首页或分类页链接</label>
+          <div class="url-input-box">
+            <span class="url-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </span>
+            <input
+              id="storeUrlInput"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="e.g. https://allbirds.com 或 https://store.com/collections/all"
+            />
+            <select id="storeLimitSelect" class="inline-select" title="最多获取商品数量">
+              <option value="20">20 款</option>
+              <option value="40" selected>40 款</option>
+              <option value="80">80 款</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- HTML File Drop & Source Paste Panel (Temu / Taobao / 1688) -->
+        <div class="input-panel hidden" id="panelImport">
+          <div class="drop-zone" id="htmlDropZone" role="button" tabindex="0">
+            <input type="file" id="htmlFileInput" accept=".html,.htm,.txt" class="hidden" />
+            <div class="drop-zone-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+            </div>
+            <div class="drop-zone-title">拖入保存的 <code>.html</code> 网页文件，或点击选择文件（自动立即提取）</div>
+            <div class="drop-zone-sub">在 Temu / 淘宝 / 1688 商品页按 <kbd>Ctrl+S</kbd> 保存网页（推荐选「仅 HTML」），把文件拖到这里即可</div>
+          </div>
+
+          <div class="import-divider"><span>或直接粘贴源码 / 图片链接</span></div>
+
+          <div class="label-row">
+            <label class="card-label" for="importHtmlInput">在商品页按 <kbd>Ctrl+U</kbd> → <kbd>Ctrl+A</kbd> → <kbd>Ctrl+C</kbd> 复制源码粘贴到下方</label>
+            <button class="text-link-btn" id="pasteImportBtn" type="button">从剪贴板粘贴</button>
+          </div>
+          <textarea
+            id="importHtmlInput"
+            class="batch-textarea"
+            rows="3"
+            placeholder="在此粘贴网页 HTML 源码，或每行一条图片链接..."
+          ></textarea>
+        </div>
+
+        <!-- Primary Action Button -->
+        <button class="analyze-btn" id="analyzeBtn" type="button">
+          <span class="btn-spinner hidden" id="btnSpinner"></span>
+          <span id="analyzeBtnText">开始采集产品图</span>
+        </button>
+
+        <!-- Compact Settings Row -->
+        <div class="options-row" id="optionsRow">
+          <div class="option-group">
+            <span class="option-label">抓取模式：</span>
+            <div class="pill-switch" id="scrapeModeSwitch">
+              <button type="button" class="pill-opt active" data-val="auto" title="智能模式：eBay 自动走扩展静默直采，其他平台自动极速/渲染解析">智能</button>
+              <button type="button" class="pill-opt" data-val="fast" title="仅 HTTP 解析，速度最快">极速</button>
+              <button type="button" class="pill-opt" data-val="browser" title="强制使用本地无头 Chrome 渲染">浏览器渲染</button>
+            </div>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="includeDetailsCheck" checked />
+            <span>同时提取详情页图片</span>
+          </label>
+        </div>
+
+        <!-- Supported Platforms Row -->
+        <div class="platforms-footer">
+          <p class="platforms-caption">支持平台 (Supports):</p>
+          <div class="platforms-list">
+            <!-- Shopify -->
+            <span class="platform-icon" title="Shopify 独立站（支持单品 & 整店采集）">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="17.5" fill="#fff" stroke="#e5e7eb"/>
+                <path d="M24.2 11.4c-.02-.14-.14-.22-.26-.23-.12-.01-2.28-.04-2.28-.04s-1.82-1.76-2-1.94c-.18-.18-.53-.13-.67-.09-.02.01-.35.11-.91.28-.54-1.56-1.5-2.99-3.18-2.99-.05 0-.09 0-.14.01-.48-.63-1.07-.9-1.58-.9-3.91 0-5.78 4.89-6.36 7.38-1.52.47-2.6.81-2.73.85-.85.27-.88.29-.99 1.09-.08.61-2.31 17.79-2.31 17.79L19.6 31l8.53-2.12S24.22 11.54 24.2 11.4z" transform="translate(4.5 2.5) scale(0.75)" fill="#95BF47"/>
+                <path d="M19.8 19.6c-.45-.23-1.08-.48-1.85-.48-.98 0-1.58.47-1.58 1.18 0 .74.59 1.04 1.48 1.44 1.32.57 2.29 1.24 2.29 2.68 0 1.71-1.36 2.81-3.32 2.81-1.15 0-2.12-.36-2.71-.79l.54-1.41c.54.37 1.33.68 2.13.68 1.05 0 1.66-.49 1.66-1.26 0-.74-.54-1.13-1.59-1.56-1.26-.52-2.19-1.2-2.19-2.55 0-1.55 1.27-2.69 3.21-2.69.98 0 1.77.26 2.25.55l-.32 1.4z" fill="#fff"/>
+              </svg>
+            </span>
+
+            <!-- Amazon -->
+            <span class="platform-icon" title="Amazon 亚马逊（支持高清主图、SKU 变体与 A+ 详情图）">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="17.5" fill="#fff" stroke="#e5e7eb"/>
+                <text x="18" y="21" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="18" fill="#111">a</text>
+                <path d="M10.5 24.3c4.4 2.7 10.4 2.7 14.8-.2" fill="none" stroke="#FF9900" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M23.5 22.8l2.5.4-.8 2.4" fill="none" stroke="#FF9900" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+
+            <!-- AliExpress (速卖通) -->
+            <span class="platform-icon platform-highlight" title="AliExpress 速卖通（支持主图、SKU 属性图与详情图）">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="18" fill="#FF4747"/>
+                <path d="M13 13.5a5 5 0 0 1 10 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+                <rect x="9.5" y="13.5" width="17" height="13.5" rx="3" fill="#fff"/>
+                <text x="18" y="23.2" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="9.5" fill="#FF4747">AE</text>
+              </svg>
+            </span>
+
+            <!-- Temu -->
+            <span class="platform-icon platform-highlight" title="Temu（支持全套主图、颜色 SKU 图、详情图并自动还原无损高清原图）">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="18" fill="#FB7701"/>
+                <text x="18" y="21.8" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="9.2" letter-spacing="0.3" fill="#fff">TEMU</text>
+              </svg>
+            </span>
+
+            <!-- BigCommerce -->
+            <span class="platform-icon" title="BigCommerce">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="18" fill="#121118"/>
+                <polygon points="9,26 24,11 24,26" fill="#fff"/>
+                <text x="20.2" y="24.3" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="10.5" fill="#121118">B</text>
+              </svg>
+            </span>
+
+            <!-- WooCommerce -->
+            <span class="platform-icon" title="WooCommerce">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="18" fill="#7F54B3"/>
+                <text x="18" y="23.5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="17" fill="#fff">W</text>
+              </svg>
+            </span>
+
+            <!-- Etsy -->
+            <span class="platform-icon" title="Etsy（自动提取 il_fullxfull 超清原图）">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="18" fill="#F1641E"/>
+                <text x="18" y="24.5" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="20" fill="#fff">E</text>
+              </svg>
+            </span>
+
+            <!-- eBay -->
+            <span class="platform-icon" title="eBay（自动升级 s-l1600 高清图）">
+              <svg viewBox="0 0 36 36" width="36" height="36">
+                <circle cx="18" cy="18" r="17.5" fill="#fff" stroke="#e5e7eb"/>
+                <text x="18" y="21.5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="800" font-size="9.5">
+                  <tspan fill="#E53238">e</tspan><tspan fill="#0064D2">b</tspan><tspan fill="#F5AF02">a</tspan><tspan fill="#86B817">y</tspan>
+                </text>
+              </svg>
+            </span>
+
+            <!-- + More -->
+            <button class="more-platforms-btn" id="morePlatformsBtn" type="button">+ More</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error / Warning Banner -->
+      <div class="alert-banner hidden" id="alertBanner" role="alert"></div>
+    </section>
+
+    <!-- Store Catalog Results (Shopify Store Mode) -->
+    <section class="results-section hidden" id="storeResultsSection">
+      <div class="section-header-card">
+        <div class="store-meta">
+          <span class="platform-badge" style="background:#95BF47;">Shopify 整店</span>
+          <h2 id="storeTitle">店铺商品列表</h2>
+          <span class="muted-text" id="storeSubtitle"></span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="outline-btn" id="selectAllStoreProductsBtn" type="button">全选商品</button>
+          <button class="primary-sm-btn" id="downloadSelectedStoreZipBtn" type="button">打包下载所选商品图片</button>
+        </div>
+      </div>
+      <div class="store-products-grid" id="storeProductsGrid"></div>
+    </section>
+
+    <!-- Batch Summary Strip (Batch Mode) -->
+    <section class="batch-strip hidden" id="batchStrip">
+      <div class="batch-strip-header">
+        <div class="batch-summary-text" id="batchSummaryText"></div>
+        <div class="toolbar-actions">
+          <button class="outline-btn" id="exportBatchCsvBtn" type="button">导出批量 CSV</button>
+          <button class="primary-sm-btn" id="downloadBatchZipBtn" type="button">打包下载全部成功图片</button>
+        </div>
+      </div>
+      <div class="batch-tabs" id="batchTabs"></div>
+    </section>
+
+    <!-- Product Image Workspace -->
+    <section class="results-section hidden" id="resultsSection">
+      <!-- Product Info Summary Card -->
+      <div class="product-summary-card">
+        <div class="product-thumb-wrap">
+          <img id="summaryThumb" alt="商品缩略图" />
+        </div>
+        <div class="product-info">
+          <div class="product-badges-row">
+            <span class="platform-badge" id="summaryPlatform">Shopify</span>
+            <span class="meta-chip" id="summaryPrice"></span>
+            <span class="meta-chip" id="summaryMethod"></span>
+            <span class="meta-chip" id="summaryDuration"></span>
+          </div>
+          <h2 class="product-title" id="summaryTitle">商品标题</h2>
+          <p class="product-desc" id="summaryDesc"></p>
+          <div class="product-links-row">
+            <a id="summaryUrl" href="#" target="_blank" rel="noopener noreferrer" class="source-link">查看原始商品页 ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Filter & Action Bar -->
+      <div class="workspace-toolbar">
+        <div class="filter-group">
+          <div class="category-tabs" id="categoryTabs">
+            <button type="button" class="cat-tab active" data-cat="all">全部 <span class="cnt" id="cntAll">0</span></button>
+            <button type="button" class="cat-tab" data-cat="main">主图 <span class="cnt" id="cntMain">0</span></button>
+            <button type="button" class="cat-tab" data-cat="sku">SKU 图 <span class="cnt" id="cntSku">0</span></button>
+            <button type="button" class="cat-tab" data-cat="detail">详情图 <span class="cnt" id="cntDetail">0</span></button>
+          </div>
+          <select id="sizeFilterSelect" class="filter-select" title="按图片真实分辨率过滤">
+            <option value="0">全部尺寸</option>
+            <option value="300">≥ 300px</option>
+            <option value="500">≥ 500px</option>
+            <option value="800">≥ 800px (高清)</option>
+            <option value="1000">≥ 1000px (超清)</option>
+          </select>
+        </div>
+
+        <div class="toolbar-actions">
+          <button class="outline-btn" id="toggleSelectAllBtn" type="button">全选当前</button>
+          <button class="outline-btn" id="copyUrlsBtn" type="button">复制链接</button>
+          <button class="outline-btn" id="exportCsvBtn" type="button">导出 CSV</button>
+          <button class="primary-sm-btn" id="downloadZipBtn" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="downloadZipLabel">打包下载 ZIP (0)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Image Grid -->
+      <div class="image-grid" id="imageGrid"></div>
+
+      <!-- Empty Filter State -->
+      <div class="empty-state hidden" id="emptyGridState">
+        <p>当前筛选条件下没有匹配的图片，请尝试切换分类或降低分辨率过滤条件。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- History Drawer -->
+  <div class="drawer-backdrop hidden" id="historyBackdrop"></div>
+  <aside class="history-drawer hidden" id="historyDrawer" aria-label="采集历史记录">
+    <div class="drawer-header">
+      <h3>采集历史记录</h3>
+      <div class="drawer-header-actions">
+        <button class="text-link-btn danger" id="clearHistoryBtn" type="button">清空</button>
+        <button class="icon-close-btn" id="closeHistoryBtn" type="button" aria-label="关闭">✕</button>
+      </div>
+    </div>
+    <div class="drawer-body" id="historyList"></div>
+  </aside>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="关闭预览">✕</button>
+    <button class="lightbox-nav prev" id="lightboxPrev" type="button" aria-label="上一张">‹</button>
+    <div class="lightbox-content">
+      <img id="lightboxImg" alt="高清预览" />
+      <div class="lightbox-bar">
+        <div class="lightbox-meta" id="lightboxMeta"></div>
+        <div class="lightbox-actions">
+          <button class="outline-btn dark" id="lightboxCopyBtn" type="button">复制原图链接</button>
+          <button class="primary-sm-btn light" id="lightboxDownloadBtn" type="button">下载原图</button>
+        </div>
+      </div>
+    </div>
+    <button class="lightbox-nav next" id="lightboxNext" type="button" aria-label="下一张">›</button>
+  </div>
+
+  <!-- More Platforms Modal -->
+  <div class="modal-backdrop hidden" id="platformsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>支持的电商平台与采集说明</h3>
+        <button class="icon-close-btn" id="closePlatformsModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="platform-support-grid">
+          <div class="ps-item"><strong>Shopify 独立站</strong><span>支持 .json 极速接口、主图/SKU/详情图，支持「整店采集」</span></div>
+          <div class="ps-item"><strong>AliExpress 速卖通 / Temu</strong><span>自动解析主图画廊、SKU 颜色图与详情图，去除缩略图参数还原高清原图并过滤 UI 图标</span></div>
+          <div class="ps-item"><strong>Amazon 亚马逊</strong><span>解析 colorImages / hiRes 高清图、变体图及 A+ 详情图</span></div>
+          <div class="ps-item"><strong>Etsy / eBay</strong><span>自动升级为 il_fullxfull / s-l1600 高清原图</span></div>
+          <div class="ps-item"><strong>WooCommerce / BigCommerce</strong><span>自动解析商品相册、变体规格与原始无压缩上传图</span></div>
+          <div class="ps-item"><strong>通用独立站 (+ More)</strong><span>兼容 Shopline、Shoplazza、Wix、Squarespace、Magento 等任意公开商品页</span></div>
+        </div>
+        <div class="modal-tip">
+          <strong>小提示：</strong>如果速卖通或亚马逊页面在「极速模式」下图片较少，建议保持默认的「智能」模式或手动选择「浏览器渲染」模式，系统会调用你电脑上的 Chrome/Edge 完整加载页面再提取。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
+

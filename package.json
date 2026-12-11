@@ -1,0 +1,17 @@
+{
+  "name": "shop-image-collector",
+  "version": "1.0.0",
+  "description": "跨境电商与独立站店铺产品图采集工具（支持 Shopify、Amazon、AliExpress 速卖通、WooCommerce、BigCommerce、Etsy、eBay 及通用商品页）",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js"
+  },
+  "dependencies": {
+    "archiver": "^7.0.1",
+    "cheerio": "^1.0.0",
+    "express": "^4.21.2",
+    "puppeteer-core": "^24.4.0"
+  }
+}
+
