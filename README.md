@@ -2,6 +2,8 @@
 
 Shop Image Collector 是一个本地运行的商品图片采集工具。输入商品或店铺链接，可提取高清主图、SKU 规格图和详情图，并预览筛选、下载 ZIP 或导出 CSV。
 
+![工具界面](assets/shop-image-collector.png)
+
 ## 支持平台
 
 - Shopify：商品页解析及店铺商品列表采集
